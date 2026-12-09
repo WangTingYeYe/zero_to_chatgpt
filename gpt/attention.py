@@ -4,7 +4,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from gpt.ModelConfig import ModelConfig
+from gpt.model_config import ModelConfig
 
 
 class Attention(nn.Module):

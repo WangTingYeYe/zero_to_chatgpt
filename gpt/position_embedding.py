@@ -43,3 +43,9 @@ class PositionEmbedding(nn.Module):
         )
         # [T, C] 广播到 [B, T, C]，批次里每个样本加的是同一组位置向量。
         return x + self.embedding(positions)
+
+def main() -> None:
+      pos = PositionEmbedding()
+
+if __name__ == "__main__":
+    main()
