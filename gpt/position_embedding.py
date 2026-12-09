@@ -1,6 +1,8 @@
 import torch
 from torch import nn
 
+from gpt.model_config import ModelConfig
+
 
 class PositionEmbedding(nn.Module):
     """GPT-2 风格的可学习绝对位置向量。
@@ -45,7 +47,25 @@ class PositionEmbedding(nn.Module):
         return x + self.embedding(positions)
 
 def main() -> None:
-      pos = PositionEmbedding()
+    torch.manual_seed(0)
+    config = ModelConfig()
+    pos = PositionEmbedding(config.max_seq_len, config.dim)
+
+    x = torch.randn(2, 8, config.dim)
+    out = pos(x)
+    print(f"输入 {tuple(x.shape)} -> 输出 {tuple(out.shape)}")
+
+    # 位置向量只和位置有关，同一位置上不同样本加的东西应该一样
+    added = out - x
+    same = torch.allclose(added[0], added[1], atol=1e-6)  # 浮点加减有舍入误差
+    print(f"批次内共享位置向量: {'通过' if same else '失败'}")
+
+    # 生成时接着编号：单独喂第 6 个 token，位置应该和整段一起算时一致
+    alone = pos(x[:, 6:], past_length=6)
+    together = torch.allclose(alone, out[:, 6:], atol=1e-6)
+    print(f"past_length 接续编号: {'通过' if together else '失败'}")
+
 
 if __name__ == "__main__":
     main()
+

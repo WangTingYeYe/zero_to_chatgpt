@@ -30,3 +30,36 @@ class LayerNorm(nn.Module):
 
         # 每个隐藏维度有自己的缩放和偏置，同一组参数由所有样本和 token 共享。
         return normalized * self.weight + self.bias
+
+
+def main() -> None:
+    torch.manual_seed(0)
+    dim = 128
+    norm = LayerNorm(dim)
+
+    x = torch.randn(2, 4, dim) * 5 + 3  # 故意让均值、方差不标准
+    out = norm(x)
+    print(f"输入 {tuple(x.shape)} -> 输出 {tuple(out.shape)}")
+
+    # 归一化后每个 token 的均值约为 0，方差约为 1（权重初始化为 1，偏置为 0）
+    mean = out.mean(dim=-1).abs().max()
+    var = out.var(dim=-1, unbiased=False).mean()
+    print(f"每个 token 均值绝对值最大 {mean:.2e}，方差 {var:.4f}")
+
+    # 同一个 token 的结果不受其他样本、其他位置影响
+    changed = x.clone()
+    changed[0, 1:] *= 100
+    changed[1] = torch.randn(dim) * 100
+    same = torch.allclose(out[0, 0], norm(changed)[0, 0], atol=1e-6)
+    print(f"token 之间互不影响: {'通过' if same else '失败'}")
+
+    # 缩放和偏置是学出来的：改 weight/bias 应该改变输出
+    with torch.no_grad():
+        norm.weight.fill_(2.0)
+        norm.bias.fill_(1.0)
+    scaled = torch.allclose(norm(x), out * 2 + 1, atol=1e-6)
+    print(f"weight/bias 生效: {'通过' if scaled else '失败'}")
+
+
+if __name__ == "__main__":
+    main()

@@ -46,7 +46,7 @@ class Attention(nn.Module):
         # 批次
         # 序列长度
         # 嵌入维度
-        B, T, C = x.size()
+        B, T, _ = x.size()
 
         # [B,T,C]
         q, k, v = self.wq(x), self.wk(x), self.wv(x)
