@@ -1,8 +1,18 @@
+import math
+
 import torch
 from torch import nn
-from torch.nn import functional as F
 
 from gpt.model_config import ModelConfig
+
+
+class NewGELU(nn.Module):
+    """GPT-2 用的 tanh 近似 GELU，和官方实现一致。"""
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return 0.5 * x * (
+            1.0 + torch.tanh(math.sqrt(2.0 / math.pi) * (x + 0.044715 * x.pow(3)))
+        )
 
 
 class MLP(nn.Module):
@@ -12,19 +22,20 @@ class MLP(nn.Module):
         if hidden_dim is None:
             hidden_dim = 4 * dim
         # 定义第一层线性变换，从输入维度到隐藏维度
-        self.w1 = nn.Linear(dim, hidden_dim, bias=False)
+        self.w1 = nn.Linear(dim, hidden_dim, bias=True)
         # 定义第二层线性变换，从隐藏维度到输入维度
-        self.w2 = nn.Linear(hidden_dim, dim, bias=False)
+        self.w2 = nn.Linear(hidden_dim, dim, bias=True)
         # 定义dropout层，用于防止过拟合
+        self.act = NewGELU()
         self.dropout = nn.Dropout(dropout)
 
     def forward(self, x):
         # 最基础的MPL网络结构
         
         ## self.w1  [B,T,dim] ==> [B,T,hidden_dim]
-        ## F.gelu   [B,T,hidden_dim] ==> [B,T,hidden_dim]
+        ## NewGELU [B,T,hidden_dim] ==> [B,T,hidden_dim]
         ## self.w2  [B,T,hidden_dim] ==> [B,T,dim]
-        return self.dropout(self.w2(F.gelu(self.w1(x))))
+        return self.dropout(self.w2(self.act(self.w1(x))))
 
 
 def main() -> None:

@@ -12,3 +12,7 @@ dependencies = [
 
 [dependency-groups]
 dev = []
+
+[tool.ruff.lint]
+# Ruff 默认不含 isort 规则，这里补上，让命令行和 VS Code 的检查一致。
+extend-select = ["I"]
