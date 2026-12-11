@@ -1,5 +1,8 @@
 {
   "pad_token": "<pad>",
   "eos_token": "<|endoftext|>",
-  "bos_token": "<|endoftext|>"
+  "additional_special_tokens": [
+    "<|im_start|>",
+    "<|im_end|>"
+  ]
 }

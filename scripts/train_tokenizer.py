@@ -13,7 +13,8 @@ from pathlib import Path
 
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
 
-SPECIAL_TOKENS = ["<pad>", "<|endoftext|>"]
+# ChatML 风格的角色标记，SFT 阶段用它区分用户和助手
+SPECIAL_TOKENS = ["<pad>", "<|endoftext|>", "<|im_start|>", "<|im_end|>"]
 
 
 def train(corpus: Path, save_dir: Path, vocab_size: int) -> Tokenizer:
@@ -41,7 +42,8 @@ def train(corpus: Path, save_dir: Path, vocab_size: int) -> Tokenizer:
         "tokenizer_class": "PreTrainedTokenizerFast",
         "pad_token": "<pad>",
         "eos_token": "<|endoftext|>",
-        "bos_token": "<|endoftext|>",
+        "bos_token": "<|im_start|>",
+        "additional_special_tokens": ["<|im_start|>", "<|im_end|>"],
         "unk_token": None,
         "add_bos_token": False,
         "add_eos_token": False,
@@ -56,7 +58,7 @@ def train(corpus: Path, save_dir: Path, vocab_size: int) -> Tokenizer:
             {
                 "pad_token": "<pad>",
                 "eos_token": "<|endoftext|>",
-                "bos_token": "<|endoftext|>",
+                "additional_special_tokens": ["<|im_start|>", "<|im_end|>"],
             },
             ensure_ascii=False,
             indent=2,
