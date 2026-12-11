@@ -17,7 +17,21 @@ from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
 SPECIAL_TOKENS = ["<pad>", "<|endoftext|>", "<|im_start|>", "<|im_end|>"]
 
 
-def train(corpus: Path, save_dir: Path, vocab_size: int) -> Tokenizer:
+def read_texts(corpus: Path, max_chars: int):
+    """按行喂文本，读到 max_chars 个字符就停。"""
+    total = 0
+    with corpus.open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            text = json.loads(line)["text"]
+            total += len(text)
+            yield text
+            if total >= max_chars:
+                return
+
+
+def train(corpus: Path, save_dir: Path, vocab_size: int, max_chars: int) -> Tokenizer:
     tokenizer = Tokenizer(models.BPE(unk_token=None))
     # 不做 NFKC 规范化：GPT-2 也不做，保证 decode(encode(x)) == x
     tokenizer.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
@@ -30,9 +44,7 @@ def train(corpus: Path, save_dir: Path, vocab_size: int) -> Tokenizer:
         initial_alphabet=pre_tokenizers.ByteLevel.alphabet(),
     )
 
-    # train_from_iterator 按行喂，避免一次性把整个语料读进内存
-    with corpus.open(encoding="utf-8") as handle:
-        tokenizer.train_from_iterator(handle, trainer=trainer)
+    tokenizer.train_from_iterator(read_texts(corpus, max_chars), trainer=trainer)
 
     save_dir.mkdir(parents=True, exist_ok=True)
     tokenizer.save(str(save_dir / "tokenizer.json"))
@@ -70,12 +82,14 @@ def train(corpus: Path, save_dir: Path, vocab_size: int) -> Tokenizer:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--corpus", type=Path, default=Path("data/corpus.txt"))
+    parser.add_argument("--corpus", type=Path, default=Path("data/corpus.jsonl"))
     parser.add_argument("--out", type=Path, default=Path("tokenizer"))
     parser.add_argument("--vocab-size", type=int, default=4096)
+    parser.add_argument("--max-chars", type=int, default=40_000_000,
+                        help="只用语料前多少个字符训练，控制内存")
     args = parser.parse_args()
 
-    tokenizer = train(args.corpus, args.out, args.vocab_size)
+    tokenizer = train(args.corpus, args.out, args.vocab_size, args.max_chars)
     print(f"词表大小 {tokenizer.get_vocab_size()}")
     for token in SPECIAL_TOKENS:
         print(f"  {token} -> id {tokenizer.token_to_id(token)}")
@@ -90,8 +104,9 @@ def main() -> None:
         restored = tokenizer.decode(ids)
         print(f"{len(sample):3d} 字符 -> {len(ids):3d} token，还原{'一致' if restored == sample else '不一致'}：{sample[:18]}")
 
-    text = args.corpus.read_text(encoding="utf-8")[:200_000]
-    ratio = len(text) / len(tokenizer.encode(text).ids)
+    # 只取前面几条文档算压缩比，不读整个 278MB 文件
+    sample = "".join(next(iter(read_texts(args.corpus, 200_000)), ""))
+    ratio = len(sample) / max(len(tokenizer.encode(sample).ids), 1)
     print(f"压缩比约 {ratio:.2f} 字符/token")
 
 

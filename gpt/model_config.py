@@ -8,10 +8,10 @@ class ModelConfig(PretrainedConfig):
 
     def __init__(
         self,
-        dim: int = 128, # 模型维度
-        n_layers: int = 4, # Transformer的层数
-        n_heads: int = 4, # 注意力的头数
-        vocab_size: int = 4096, # 词表大小
+        dim: int = 256, # 模型维度
+        n_layers: int = 8, # Transformer的层数
+        n_heads: int = 8, # 注意力的头数
+        vocab_size: int = 8192, # 词表大小
         hidden_dim: int | None = None,
         norm_eps: float = 1e-5, # 归一化层的 eps
         max_seq_len: int = 256, # 最大序列长度

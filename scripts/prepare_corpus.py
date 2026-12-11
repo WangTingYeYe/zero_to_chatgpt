@@ -72,13 +72,16 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--chars", type=int, default=36_000_000, help="目标字符数（约 100MB UTF-8）")
     parser.add_argument("--prefix-mb", type=int, default=500, help="从压缩文件开头取多少 MB（压缩后）")
-    parser.add_argument("--out", type=Path, default=Path("data/corpus.txt"))
+    parser.add_argument("--out", type=Path, default=Path("data/corpus.jsonl"))
     args = parser.parse_args()
 
     chunks, enough = stream_text(args.chars, args.prefix_mb * 1024 * 1024)
     text = "\n".join(chunks)
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(text, encoding="utf-8")
+    # 一行一篇文档，保留文档边界（正文里的换行会被 JSON 转义，不会被当成行分隔）
+    with args.out.open("w", encoding="utf-8") as handle:
+        for chunk in chunks:
+            handle.write(json.dumps({"text": chunk}, ensure_ascii=False) + "\n")
     print(f"{len(chunks):,} 条文档，{len(text):,} 字符 -> {args.out}")
     if not enough:
         print(
